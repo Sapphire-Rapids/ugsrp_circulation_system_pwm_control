@@ -1,70 +1,70 @@
-# 硬件与接线
+# Hardware and Wiring
 
-## 目标硬件
+## Target Hardware
 
-固件的完整实现针对 Arduino Uno R3 或采用 ATmega328P 的经典 Nano：
+The complete firmware path targets an Arduino Uno R3 or a classic Nano based on the ATmega328P:
 
-- D5 / OC0B：约 25 kHz PWM 输出
-- A0 / PCINT8：tach 数字脉冲输入
-- USB 串口：115200 baud
+- D5 / OC0B: approximately 25 kHz PWM output
+- A0 / PCINT8: digital tachometer pulse input
+- USB serial: 115200 baud
 
-A0 虽然标记为模拟输入，但 ATmega328P 允许把它作为数字输入使用。固件启用内部上拉，并通过 pin-change interrupt 统计反馈脉冲。
+Although A0 is labeled as an analog input, the ATmega328P can use it as a digital input. The firmware enables its internal pull-up and counts feedback pulses with a pin-change interrupt.
 
-## 推荐接线
+## Recommended Connections
 
-| 信号 | 连接 | 要求 |
+| Signal | Connection | Requirement |
 | --- | --- | --- |
-| PWM control | Arduino D5 | 设备控制输入，不是设备电源输入 |
-| Tach feedback | Arduino A0 | 必须确认反馈电压不超过 Arduino 输入范围 |
-| Signal ground | Arduino GND 与外部电源 GND | 必须共地 |
-| Pump/fan positive | 匹配设备额定值的外部电源正极 | 不连接 Arduino 5 V |
-| Pump/fan ground | 外部电源负极 | 与 Arduino 共地 |
+| PWM control | Arduino D5 | Device control input, not device power input |
+| Tach feedback | Arduino A0 | Feedback voltage must remain within the Arduino input range |
+| Signal ground | Arduino GND and external supply GND | A common ground is required |
+| Pump/fan positive | Correctly rated external supply positive | Do not connect to Arduino 5 V |
+| Pump/fan ground | External supply negative | Connect to the common ground |
 
-4 线设备的线色并不完全统一。常见风扇可能使用黑色 GND、黄色电源、绿色 tach、蓝色 PWM，但水泵厂商可能采用不同定义，应以接口标记或数据手册为准。
+Wire colors are not standardized across all 4-wire devices. A PC fan commonly uses black for ground, yellow for power, green for tach, and blue for PWM, but pumps and vendor-specific assemblies may use a different order. Always follow the connector label or datasheet.
 
-## PWM 电气接口
+## PWM Electrical Interface
 
-经典 4 线风扇规范以约 25 kHz、开漏或开集电极方式驱动 PWM 输入。直接用 Arduino D5 推挽输出在部分设备上可以工作，但不等同于标准接口。长期或多设备使用时，建议增加 NPN 晶体管或小信号 MOSFET 驱动，并根据反相关系调整固件输出逻辑。
+The classic 4-wire fan specification calls for an approximately 25 kHz open-drain or open-collector PWM driver. Driving the input directly with Arduino D5 works with some devices but is not equivalent to the standard interface. For long-term operation or multiple devices, use an NPN transistor or a small-signal MOSFET and adjust the firmware output polarity if the interface inverts the signal.
 
-本项目只产生控制信号，不承担负载电流。水泵启动电流可能远高于稳态电流，外部电源需要保留余量。
+This project generates a control signal only. It does not carry load current. Pump startup current can be substantially higher than steady-state current, so the external supply should have adequate margin.
 
-## Tach 反馈
+## Tachometer Feedback
 
-固件默认：
+The firmware defaults are:
 
-- 每转 2 个脉冲
-- A0 内部上拉
-- 1 秒计算窗口
-- 忽略窄于 80 us 的低电平毛刺
-- 忽略间隔小于 3000 us 的脉冲，即过滤高于约 10000 RPM 的读数
+- Two pulses per revolution
+- A0 internal pull-up enabled
+- One-second RPM calculation window
+- Low pulses shorter than 80 us are rejected as noise
+- Pulses less than 3000 us apart are rejected, filtering readings above approximately 10000 RPM
 
-如果设备不是每转 2 脉冲，请修改：
+If the device does not produce two pulses per revolution, change:
 
 ```cpp
 const byte TACH_PULSES_PER_REV = 2;
 ```
 
-如果反馈是模拟电压、频率范围不同、推挽输出或高于 5 V，不能直接沿用当前接法。应先查设备规格，并按需要增加分压、缓冲、光耦或电平转换。
+Do not reuse the current connection without modification if the feedback is an analog voltage, uses a different frequency range, is push-pull, or exceeds 5 V. Consult the device specification and add a divider, buffer, optocoupler, or level shifter as required.
 
-## 上电检查
+## Power-On Checklist
 
-1. 不连接 Arduino 信号线，先确认外部电源电压和极性正确。
-2. 断电后完成共地、PWM 和 tach 接线。
-3. 首次上电时让管路处于可观察状态，并准备立即断开负载电源。
-4. 在 GUI 中从低 PWM 开始；如果泵无法启动，短暂提高 PWM 后再降低。
-5. 依次测试 `0%`、`25%`、`50%`、`75%` 和上限值，记录实际流量、噪声、温升与 RPM。
-6. 若 RPM 不随输出总体变化，检查是否把 PWM 控制线误接到 A0，或把 tach 线误接到 D5。
+1. With Arduino signals disconnected, verify the external supply voltage and polarity.
+2. Turn power off before completing the common-ground, PWM, and tach connections.
+3. Keep the tubing visible during first power-on and be ready to disconnect load power immediately.
+4. Start at a low PWM value. If the pump cannot start, briefly raise PWM and then reduce it.
+5. Test `0%`, `25%`, `50%`, `75%`, and the configured limit while recording flow, noise, temperature, and RPM.
+6. If RPM does not generally follow output changes, verify that the PWM control wire is not connected to A0 and that the tach wire is not connected to D5.
 
-## 流体实验安全
+## Fluid-System Safety
 
-- 水泵与裸露电子器件应有物理隔离，接头下方避免放置 Arduino。
-- 确认泵是否允许干转；不允许时必须先灌泵并排尽气泡。
-- 管路应能承受堵塞时的最大压力，必要时增加泄压或旁路。
-- 使用导电、腐蚀性、热或生物来源液体时，需要额外的容器、绝缘和清洁方案。
-- 本项目没有独立硬件急停。实验装置应保留可直接切断水泵电源的开关。
+- Physically separate pumps and tubing joints from exposed electronics. Do not place the Arduino below a connection that can leak.
+- Determine whether the pump permits dry running. Prime the pump and remove trapped air when dry running is prohibited.
+- Use tubing and fittings rated for the maximum blocked-flow pressure. Add a relief path or bypass when necessary.
+- Conductive, corrosive, hot, or biological fluids require additional containment, insulation, and cleaning procedures.
+- This project does not provide an independent hardware emergency stop. The test rig should include a switch that directly disconnects pump power.
 
-## 定时器说明
+## Timer Usage
 
-Uno/Nano 路径将 Timer0 配置为 D5 的 25 kHz Fast PWM，因此 Arduino 核心提供的 `delay()`、`millis()` 和 `micros()` 不再可靠。固件使用 Timer1 产生独立 1 ms 时间基准，并用 A0 pin-change interrupt 统计 tach。
+The Uno/Nano code path configures Timer0 for 25 kHz Fast PWM on D5, making the Arduino core implementations of `delay()`, `millis()`, and `micros()` unreliable. Timer1 supplies a separate 1 ms timebase, and an A0 pin-change interrupt counts tach pulses.
 
-在其他开发板上，固件退回 `analogWrite()`，但当前没有实现对应的 tach 中断，因此 RPM 返回 0。移植时需要根据目标 MCU 重新选择 PWM 定时器、时间基准和反馈中断。
+On other boards, the sketch falls back to `analogWrite()`, but no matching tach interrupt is currently implemented, so RPM remains 0. Porting requires selecting appropriate PWM and timebase timers plus a compatible feedback interrupt for the target MCU.

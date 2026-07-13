@@ -1,34 +1,34 @@
-# 串口协议
+# Serial Protocol Reference
 
-## 传输格式
+## Transport
 
-- 波特率：`115200`
-- 数据格式：Arduino 默认 `8-N-1`
-- 编码：ASCII
-- 命令终止：LF (`\n`)；CR (`\r`) 会被忽略
-- 命令不区分大小写
-- 单行有效长度：最多 31 个字符
+- Baud rate: `115200`
+- Data format: Arduino default `8-N-1`
+- Encoding: ASCII
+- Command terminator: LF (`\n`); CR (`\r`) is ignored
+- Commands are case-insensitive
+- Maximum valid line length: 31 characters
 
-每条命令都应等待设备响应。GUI 会每秒发送一次静默 `STATUS` 查询。
+Every command should be followed by a device response. The GUI also sends a quiet `STATUS` request once per second.
 
-## 命令
+## Commands
 
-| 命令 | 参数 | 效果 |
+| Command | Argument | Effect |
 | --- | --- | --- |
-| `SET n` | `0..100` | 切换到手动模式并设置恒定 PWM |
-| `n` | `0..100` | `SET n` 的简写 |
-| `MODE MANUAL` | 无 | 切换到手动模式 |
-| `MODE BLOOD` | 无 | 选择血液启发波形，并把频率重置为 1.20 Hz |
-| `MODE GI` | 无 | 选择消化道启发波形，并把频率重置为 0.05 Hz |
-| `MODE KIDNEY` | 无 | 选择肾脏/输尿管启发波形，并把频率重置为 0.10 Hz |
-| `LIMIT n` | `0..100` | 设置最终 PWM 输出上限 |
-| `FREQ hz` | `0.01..5.00` | 设置当前脉冲频率 |
-| `STATUS` | 无 | 返回当前输出、模式、频率与 tach 状态 |
-| `PING` | 无 | 返回 `PONG` |
+| `SET n` | `0..100` | Switch to manual mode and set steady PWM |
+| `n` | `0..100` | Short form of `SET n` |
+| `MODE MANUAL` | None | Switch to manual mode |
+| `MODE BLOOD` | None | Select the blood-inspired profile and reset frequency to 1.20 Hz |
+| `MODE GI` | None | Select the digestive profile and reset frequency to 0.05 Hz |
+| `MODE KIDNEY` | None | Select the kidney/ureter profile and reset frequency to 0.10 Hz |
+| `LIMIT n` | `0..100` | Set the final PWM output limit |
+| `FREQ hz` | `0.01..5.00` | Set the current pulse frequency |
+| `STATUS` | None | Return output, mode, frequency, and tach state |
+| `PING` | None | Return `PONG` |
 
-别名：`MODE DIGESTIVE` 等同于 `MODE GI`；`MODE RENAL` 等同于 `MODE KIDNEY`。百分比参数允许末尾带 `%`，例如 `SET 50%`。
+Aliases: `MODE DIGESTIVE` is equivalent to `MODE GI`, and `MODE RENAL` is equivalent to `MODE KIDNEY`. Percentage arguments may include a trailing `%`, such as `SET 50%`.
 
-`MODE` 会先加载该模式的默认频率，因此自定义模式与频率时应按以下顺序发送：
+A `MODE` command loads that profile's default frequency. Send custom profile settings in this order:
 
 ```text
 MODE BLOOD
@@ -36,37 +36,37 @@ LIMIT 80
 FREQ 1.35
 ```
 
-## 响应
+## Responses
 
-成功修改状态后，设备返回一行以 `OK` 开头的完整状态。主动查询以 `STATUS` 开头：
+After a successful state change, the device returns a complete status line beginning with `OK`. An explicit query begins with `STATUS`:
 
 ```text
 OK speed=50% mode=MANUAL limit=80% freq_mHz=1200 rpm=1320 tach_pin=A0 tach_level=1 pulses=44 ppr=2
 STATUS speed=50% mode=MANUAL limit=80% freq_mHz=1200 rpm=1320 tach_pin=A0 tach_level=1 pulses=44 ppr=2
 ```
 
-| 字段 | 含义 |
+| Field | Meaning |
 | --- | --- |
-| `speed` | 此刻实际写入的 PWM 百分比，已经应用上限 |
-| `mode` | `MANUAL`、`BLOOD`、`GI` 或 `KIDNEY` |
-| `limit` | 最终 PWM 上限 |
-| `freq_mHz` | 脉冲频率，单位为毫赫兹；1200 表示 1.20 Hz |
-| `rpm` | 最近计算窗口内的转速 |
-| `tach_pin` | 反馈输入标签 |
-| `tach_level` | 查询时反馈引脚的逻辑电平 |
-| `pulses` | 上电以来通过滤波的累计反馈脉冲数 |
-| `ppr` | 每转脉冲数 |
+| `speed` | PWM percentage currently written after applying the output limit |
+| `mode` | `MANUAL`, `BLOOD`, `GI`, or `KIDNEY` |
+| `limit` | Final PWM output limit |
+| `freq_mHz` | Pulse frequency in millihertz; 1200 means 1.20 Hz |
+| `rpm` | Speed calculated over the most recent update window |
+| `tach_pin` | Feedback input label |
+| `tach_level` | Feedback pin logic level at query time |
+| `pulses` | Total filtered feedback pulses since startup |
+| `ppr` | Pulses per revolution |
 
-设备启动时会输出：
+The device prints the following lines during startup:
 
 ```text
 OK speed=0% mode=MANUAL limit=80% freq_mHz=1200 rpm=0 tach_pin=A0 tach_level=1 pulses=0 ppr=2
 READY fan_pwm_pin=5 tach_pin=A0 baud=115200
 ```
 
-## 错误
+## Errors
 
-无效命令返回以 `ERR` 开头的可读文本，例如：
+Invalid input returns a human-readable line beginning with `ERR`, for example:
 
 ```text
 ERR expected: SET 0..100
@@ -75,4 +75,4 @@ ERR unknown command
 ERR command too long
 ```
 
-错误不会改变已有设置。
+An invalid command does not change the current settings.

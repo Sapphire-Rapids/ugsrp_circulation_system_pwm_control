@@ -1,36 +1,36 @@
 # Contributing
 
-感谢你改进这个项目。提交修改前，请尽量保持固件、GUI 和文档描述一致。
+Thank you for improving this project. Keep the firmware, GUI, and documentation behavior consistent whenever possible.
 
-## 本地开发
+## Local Development
 
-需要：
+Requirements:
 
-- Python 3.9 或更高版本
-- Arduino CLI 或 Arduino IDE
+- Python 3.9 or newer
+- Arduino CLI or Arduino IDE
 - Arduino AVR Boards core
 
-安装 Python 依赖：
+Install the Python dependency:
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-运行基础检查：
+Run the baseline checks:
 
 ```powershell
 python -m py_compile fan_control_gui.py
 arduino-cli compile --fqbn arduino:avr:uno arduino_fan_pwm5
 ```
 
-## 修改约定
+## Change Guidelines
 
-- 串口协议变化需要同步更新 `docs/SERIAL_PROTOCOL.md`。
-- 引脚、定时器或反馈计算变化需要同步更新 `docs/HARDWARE.md`。
-- 新增 GUI 控件时，应验证窗口在 Windows 默认缩放和较小窗口尺寸下仍可使用。
-- 固件应避免在 Uno/Nano 路径中调用 `delay()`、`millis()` 或 `micros()`，因为 Timer0 被用于 25 kHz PWM。
-- 不要提交虚拟环境、Arduino 编译产物、串口日志或 IDE 用户配置。
+- Update `docs/SERIAL_PROTOCOL.md` whenever the serial command or response format changes.
+- Update `docs/HARDWARE.md` whenever pin assignments, timer usage, or feedback calculations change.
+- Verify new GUI controls at the default Windows scaling level and at the minimum supported window size.
+- Avoid `delay()`, `millis()`, and `micros()` in the Uno/Nano code path because Timer0 is used for 25 kHz PWM.
+- Do not commit virtual environments, Arduino build output, serial logs, or user-specific IDE settings.
 
-## 问题报告
+## Reporting Hardware Problems
 
-硬件问题请附上开发板型号、负载型号、电源规格、接线说明、串口 `STATUS` 输出和可复现步骤。不要公开设备序列号、账号凭据或其他敏感信息。
+Include the board model, load model, power-supply rating, wiring description, serial `STATUS` output, and reproducible steps. Do not publish device serial numbers, account credentials, or other sensitive information.
