@@ -3,53 +3,53 @@
 [![Validate](https://github.com/Sapphire-Rapids/ugsrp_circulation_system_pwm_control/actions/workflows/validate.yml/badge.svg)](https://github.com/Sapphire-Rapids/ugsrp_circulation_system_pwm_control/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-一个面向 Arduino Uno/Nano 的水泵与 4 线 PWM 风扇控制器。Arduino 固件从 D5 输出约 25 kHz PWM，Python/Tkinter GUI 可进行恒速控制、选择三种生理启发脉冲模式、调整 PWM 上限和脉冲频率，并从 A0 读取 tach 反馈转速。
+An Arduino Uno/Nano controller for PWM pumps and 4-wire PWM fans. The firmware generates an approximately 25 kHz PWM signal on D5, while the Python/Tkinter GUI provides steady-speed control, three physiology-inspired pulse modes, adjustable PWM and frequency limits, and tachometer feedback from A0.
 
 > [!WARNING]
-> 本项目用于教学、原型和流体循环实验，不是医学设备或经过验证的生理仿真系统。水泵必须使用匹配的外部电源，不能由 Arduino 5 V 引脚供电。
+> This project is intended for education, prototyping, and benchtop fluid-circulation experiments. It is not a medical device or a validated physiological simulator. Power the pump or fan from a correctly rated external supply, never from the Arduino 5 V pin.
 
-## 功能
+## Features
 
-- 手动设置 `0-100%` PWM。
-- `Blood`、`Digestive`、`Kidney` 三种脉冲波形。
-- 手动设置 PWM 输出上限与 `0.01-5.00 Hz` 脉冲频率。
-- A0 tach 反馈、RPM 计算和每秒状态刷新。
-- `115200` 波特率的可读文本串口协议。
-- GUI 关闭前自动发送 `SET 0` 停止输出。
-- GitHub Actions 自动检查 Python 语法并编译 Arduino Uno 固件。
+- Manual `0-100%` PWM control.
+- `Blood`, `Digestive`, and `Kidney` pulse profiles.
+- Adjustable final PWM limit and `0.01-5.00 Hz` pulse frequency.
+- A0 tachometer input, RPM calculation, and once-per-second status updates.
+- Human-readable serial protocol at `115200` baud.
+- Automatic `SET 0` command when the GUI closes.
+- GitHub Actions checks for Python syntax and Arduino Uno firmware compilation.
 
-## 硬件兼容性
+## Hardware Compatibility
 
-| 硬件 | PWM 输出 | Tach/RPM | 说明 |
+| Hardware | PWM output | Tach/RPM | Support level |
 | --- | --- | --- | --- |
-| Arduino Uno R3 / ATmega328P Nano | D5，约 25 kHz | A0，2 脉冲/转 | 完整支持 |
-| 其他 Arduino 开发板 | D5，开发板默认 PWM | 当前返回 0 RPM | 需要针对定时器与中断适配 |
-| 4 线 PWM 风扇/水泵 | 控制线接 D5 | 反馈线接 A0 | 推荐按设备规格增加开漏驱动 |
+| Arduino Uno R3 / ATmega328P Nano | D5, approximately 25 kHz | A0, 2 pulses per revolution | Full support |
+| Other Arduino boards | D5, board-default PWM | Currently reports 0 RPM | Timer and interrupt porting required |
+| 4-wire PWM pump or fan | Control input connected to D5 | Feedback output connected to A0 | Open-drain interface recommended |
 
-项目按常见的每转 2 个 tach 脉冲计算 RPM。不同水泵可能采用其他脉冲数、模拟电压反馈或完全不同的接口，接线前应检查设备数据手册。
+The firmware assumes two tach pulses per revolution, which is common for 4-wire PC fans. A pump may instead use a different pulse count, an analog feedback voltage, or another interface entirely. Check the device datasheet before making connections.
 
-## 快速开始
+## Quick Start
 
-### 1. 接线
+### 1. Wire the Hardware
 
-| 设备信号 | Arduino | 备注 |
+| Device signal | Arduino connection | Notes |
 | --- | --- | --- |
-| PWM control | D5 / PWM5 | 只连接控制信号，不连接负载电源 |
-| Tach feedback | A0 | 固件把 A0 当作数字输入并启用内部上拉 |
-| Signal ground | GND | Arduino 与外部电源必须共地 |
-| Pump/fan power | 外部电源 | 电压、电流按设备铭牌选择 |
+| PWM control | D5 / PWM5 | Control signal only, not load power |
+| Tach feedback | A0 | Used as a digital input with the internal pull-up enabled |
+| Signal ground | GND | Arduino and external supply must share ground |
+| Pump/fan power | External supply | Match the voltage and current rating on the device |
 
-更详细的电气说明、开漏驱动建议和排错方法见 [硬件与接线文档](docs/HARDWARE.md)。线色不是可靠标准，请按设备接口定义确认每根线。
+See [Hardware and Wiring](docs/HARDWARE.md) for electrical details, open-drain guidance, safety notes, and troubleshooting. Wire colors are not a reliable standard; verify every connection against the device pinout.
 
-### 2. 烧录固件
+### 2. Flash the Firmware
 
-用 Arduino IDE 打开：
+Open the following sketch in Arduino IDE:
 
 ```text
 arduino_fan_pwm5/arduino_fan_pwm5.ino
 ```
 
-选择 `Arduino Uno` 与对应串口，然后点击上传。也可以使用 Arduino CLI：
+Select `Arduino Uno` and the correct serial port, then upload the sketch. Arduino CLI can also be used:
 
 ```powershell
 arduino-cli core install arduino:avr
@@ -57,42 +57,42 @@ arduino-cli compile --fqbn arduino:avr:uno arduino_fan_pwm5
 arduino-cli upload -p COM5 --fqbn arduino:avr:uno arduino_fan_pwm5
 ```
 
-将示例中的 `COM5` 替换为实际串口。
+Replace `COM5` with the port assigned to your board.
 
-### 3. 运行 GUI
+### 3. Run the GUI
 
-Windows PowerShell：
+From Windows PowerShell:
 
 ```powershell
 python -m pip install -r requirements.txt
 python fan_control_gui.py
 ```
 
-如果系统使用 Python Launcher，也可以运行：
+If your installation uses the Python Launcher:
 
 ```powershell
 py -m pip install -r requirements.txt
 py fan_control_gui.py
 ```
 
-在 GUI 中选择 Arduino 串口并点击 `Connect`。`Manual PWM` 用于恒速输出；`Pulse mode` 用于选择波形、设置 PWM 上限与频率；`Tach feedback` 显示 RPM。
+Select the Arduino serial port and click `Connect`. Use `Manual PWM` for steady output, `Pulse mode` to select a profile and adjust its limits, and `Tach feedback` to monitor RPM.
 
-## 脉冲模式
+## Pulse Modes
 
-这些波形是便于实验调参的工程近似，不代表真实器官压力、流量、顺应性或控制机制。
+These profiles are engineering approximations intended to make circulation experiments easy to tune. They do not reproduce real organ pressure, flow, compliance, or control mechanisms.
 
-| 模式 | 默认频率 | 波形特征 | 参考对象 |
+| Mode | Default frequency | Profile | Inspiration |
 | --- | ---: | --- | --- |
-| `Blood` | `1.20 Hz` / 72 次每分钟 | 快速上升、较慢回落、末段小幅回弹 | 静息心率与收缩/舒张节律 |
-| `Digestive` | `0.05 Hz` / 3 次每分钟 | 宽脉冲、缓慢推进、较长低流量阶段 | 胃慢波与蠕动节律 |
-| `Kidney` | `0.10 Hz` / 6 次每分钟 | 低基础流、间歇平滑推进 | 肾盂至输尿管的蠕动输运 |
-| `Manual` | 不适用 | 恒定 PWM | 手动实验 |
+| `Blood` | `1.20 Hz` / 72 cycles per minute | Fast rise, slower decay, small late rebound | Resting heart rate and systolic/diastolic rhythm |
+| `Digestive` | `0.05 Hz` / 3 cycles per minute | Broad pulse, gradual transport, long low-flow interval | Gastric slow-wave and peristaltic rhythm |
+| `Kidney` | `0.10 Hz` / 6 cycles per minute | Low baseline with intermittent smooth propulsion | Renal pelvis and ureteral transport |
+| `Manual` | Not applicable | Constant PWM | Direct benchtop control |
 
-`PWM limit` 会限制最终输出，包括手动模式。某些水泵在低占空比下可能无法启动，可先短暂提高 PWM 完成启动，再逐步降低并观察流量与温升。
+`PWM limit` caps the final output in every mode, including manual mode. Some pumps cannot start at low duty cycles. If necessary, briefly raise PWM to start the pump, then reduce it while monitoring flow, noise, and temperature.
 
-## 串口协议
+## Serial Protocol
 
-固件接收以换行结尾的 ASCII 命令：
+The firmware accepts newline-terminated ASCII commands:
 
 ```text
 SET 50
@@ -103,19 +103,19 @@ STATUS
 PING
 ```
 
-状态响应示例：
+Example status response:
 
 ```text
 STATUS speed=50% mode=BLOOD limit=80% freq_mHz=1200 rpm=1320 tach_pin=A0 tach_level=1 pulses=44 ppr=2
 ```
 
-完整命令、响应字段与错误格式见 [串口协议文档](docs/SERIAL_PROTOCOL.md)。
+See the [Serial Protocol Reference](docs/SERIAL_PROTOCOL.md) for all commands, response fields, and error formats.
 
-## 实现说明
+## Implementation Notes
 
-在 Uno/Nano 上，固件将 Timer0 配置为 D5 的 25 kHz PWM，并使用 Timer1 建立独立的 1 ms 时间基准。因此该固件不依赖 `delay()`、`millis()` 或 `micros()`。如果希望使用 Arduino 默认 PWM，将固件中的 `USE_25KHZ_PWM_ON_PIN5` 改为 `false`，但需要同时评估 tach 计时逻辑。
+On an Uno or classic Nano, the firmware configures Timer0 to generate 25 kHz PWM on D5 and uses Timer1 as an independent 1 ms timebase. The firmware therefore does not depend on `delay()`, `millis()`, or `micros()`. To use Arduino's default PWM frequency, set `USE_25KHZ_PWM_ON_PIN5` to `false` in the sketch and review the tachometer timing behavior for the target board.
 
-项目结构：
+Repository layout:
 
 ```text
 .
@@ -129,19 +129,19 @@ STATUS speed=50% mode=BLOOD limit=80% freq_mHz=1200 rpm=1320 tach_pin=A0 tach_le
 `-- README.md
 ```
 
-## 资料来源
+## References
 
-- [Arduino UNO R3 官方硬件资料](https://docs.arduino.cc/hardware/uno-rev3)
+- [Arduino UNO R3 hardware documentation](https://docs.arduino.cc/hardware/uno-rev3)
 - [American Heart Association: All About Heart Rate](https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/all-about-heart-rate-pulse)
 - [NCBI Bookshelf: Physiology, Peristalsis](https://www.ncbi.nlm.nih.gov/books/NBK556137/)
-- [PubMed: Human stomach mechanical activity at about three cycles/minute](https://pubmed.ncbi.nlm.nih.gov/11316403/)
+- [PubMed: Human stomach mechanical activity at about three cycles per minute](https://pubmed.ncbi.nlm.nih.gov/11316403/)
 - [PMC: Control of Urinary Drainage and Voiding](https://pmc.ncbi.nlm.nih.gov/articles/PMC4348679/)
 - [4-Wire PWM Controlled Fans Specification, Revision 1.3](https://glkinst.com/cables/cable_pics/4_Wire_PWM_Spec.pdf)
 
-## 参与贡献
+## Contributing
 
-问题报告和改进提交都欢迎。开始前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+Bug reports and improvements are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a change.
 
-## 许可证
+## License
 
-本项目以 [MIT License](LICENSE) 发布。
+This project is released under the [MIT License](LICENSE).
